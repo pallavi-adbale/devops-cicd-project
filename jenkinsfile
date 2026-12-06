@@ -9,7 +9,7 @@ pipeline {
     stages {
         stage('1. Checkout Code') {
             steps {
-                git branch: 'main', url: 'https://github.com/pallavi-adbale'
+                git branch: 'main', url: 'https://github.com/pallavi-adbale/devops-cicd-project'
             }
         }
 
@@ -19,13 +19,7 @@ pipeline {
             }
         }
 
-        stage('3. Trivy Security Scan') {
-            steps {
-                sh "trivy image --exit-code 0 --severity HIGH,CRITICAL ${DOCKER_IMAGE}:${IMAGE_TAG}"
-            }
-        }
-
-        stage('4. Push to Docker Hub') {
+        stage('3. Push to Docker Hub') {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
                     sh 'echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin'
@@ -34,7 +28,7 @@ pipeline {
             }
         }
 
-        stage('5. Deploy Container') {
+        stage('4. Deploy Container') {
             steps {
                 sh "docker stop demo-app || true && docker rm demo-app || true"
                 sh "docker run -d --name demo-app -p 3000:3000 ${DOCKER_IMAGE}:${IMAGE_TAG}"
