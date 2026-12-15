@@ -9,7 +9,7 @@ pipeline {
     stages {
         stage('1. Checkout Code') {
             steps {
-                git branch: 'main', url: 'https://github.com'
+                checkout scm
             }
         }
 
@@ -46,10 +46,10 @@ pipeline {
         stage('6. Deploy to Kubernetes (Dev -> Staging -> Prod)') {
             steps {
                 sh """
-                sed -i 's|IMAGE_PLACEHOLDER|${DOCKER_IMAGE}:${IMAGE_TAG}|g' k8s/*.yaml
-                kubectl apply -f k8s/dev.yaml
-                kubectl apply -f k8s/staging.yaml
-                kubectl apply -f k8s/prod.yaml
+                sed -i 's|IMAGE_PLACEHOLDER|${DOCKER_IMAGE}:${IMAGE_TAG}|g' K8s/*.yaml
+                kubectl apply -f K8s/dev.yaml
+                kubectl apply -f K8s/staging.yaml
+                kubectl apply -f K8s/prod.yaml
                 kubectl rollout status deployment/devops-demo-app -n prod
                 """
             }
