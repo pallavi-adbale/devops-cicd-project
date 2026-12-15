@@ -2,12 +2,15 @@ const express = require('express');
 const os = require('os');
 const app = express();
 const PORT = process.env.PORT || 3000;
+const APP_ENV = process.env.APP_ENV || 'Production';
 
+app.use(express.json());
+
+// Main Interactive Dashboard Route
 app.get('/', (req, res) => {
-  const uptimeSeconds = Math.floor(process.uptime());
   const containerId = os.hostname();
   const nodeVersion = process.version;
-  const currentTime = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+  const initialUptime = Math.floor(process.uptime());
 
   res.send(`
     <!DOCTYPE html>
@@ -15,140 +18,258 @@ app.get('/', (req, res) => {
     <head>
       <meta charset="UTF-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <title>DevOps CI/CD Pipeline Dashboard</title>
+      <title>DevOps CI/CD Interactive Control Center</title>
       <style>
+        :root {
+          --bg-dark: #090d16;
+          --card-bg: rgba(17, 24, 39, 0.85);
+          --border: #1f2937;
+          --accent: #38bdf8;
+          --accent-glow: rgba(56, 189, 248, 0.25);
+          --success: #10b981;
+          --text-main: #f3f4f6;
+          --text-muted: #9ca3af;
+        }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
         body {
-          background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-          color: #f8fafc;
+          background: radial-gradient(circle at top right, #1e1b4b, var(--bg-dark) 60%);
+          color: var(--text-main);
           min-height: 100vh;
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 20px;
+          padding: 24px;
         }
-        .card {
-          background: rgba(30, 41, 59, 0.85);
-          border: 1px solid #334155;
-          border-radius: 16px;
+        .container {
+          background: var(--card-bg);
+          backdrop-filter: blur(12px);
+          border: 1px solid var(--border);
+          border-radius: 20px;
           padding: 36px;
-          max-width: 680px;
+          max-width: 820px;
           width: 100%;
-          box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
         }
-        .badge {
+        .top-bar {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 12px;
+          margin-bottom: 24px;
+        }
+        .live-badge {
           display: inline-flex;
           align-items: center;
           gap: 8px;
-          background: rgba(16, 185, 129, 0.15);
+          background: rgba(16, 185, 129, 0.12);
           color: #34d399;
           border: 1px solid rgba(52, 211, 153, 0.3);
           padding: 6px 14px;
           border-radius: 999px;
           font-size: 0.85rem;
           font-weight: 600;
-          margin-bottom: 18px;
         }
-        .dot {
-          width: 8px;
-          height: 8px;
-          background: #10b981;
+        .pulse {
+          width: 9px;
+          height: 9px;
+          background: var(--success);
           border-radius: 50%;
-          box-shadow: 0 0 8px #10b981;
+          animation: pulseAnim 1.8s infinite;
         }
-        h1 { font-size: 1.85rem; margin-bottom: 10px; color: #ffffff; }
-        p.subtitle { color: #94a3b8; margin-bottom: 28px; line-height: 1.5; }
-        .pipeline {
+        @keyframes pulseAnim {
+          0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+          70% { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+          100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+        .env-tabs {
           display: flex;
-          flex-wrap: wrap;
+          background: #0f172a;
+          padding: 4px;
+          border-radius: 10px;
+          border: 1px solid var(--border);
+        }
+        .env-btn {
+          background: transparent;
+          border: none;
+          color: var(--text-muted);
+          padding: 6px 14px;
+          border-radius: 7px;
+          font-size: 0.82rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+        .env-btn.active {
+          background: var(--accent);
+          color: #090d16;
+        }
+        h1 { font-size: 1.9rem; font-weight: 700; margin-bottom: 8px; letter-spacing: -0.02em; }
+        .subtitle { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 28px; line-height: 1.5; }
+        .section-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 12px; font-weight: 600; }
+        .pipeline-steps {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
           gap: 10px;
+          margin-bottom: 14px;
+        }
+        .stage-card {
+          background: #0f172a;
+          border: 1px solid var(--border);
+          padding: 12px 10px;
+          border-radius: 12px;
+          text-align: center;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+        .stage-card:hover, .stage-card.selected {
+          border-color: var(--accent);
+          box-shadow: 0 0 15px var(--accent-glow);
+          transform: translateY(-2px);
+        }
+        .stage-num { font-size: 0.72rem; color: var(--accent); font-weight: 700; margin-bottom: 4px; }
+        .stage-name { font-size: 0.85rem; font-weight: 600; }
+        .stage-detail-box {
+          background: rgba(15, 23, 42, 0.9);
+          border-left: 3px solid var(--accent);
+          padding: 12px 16px;
+          border-radius: 8px;
+          font-size: 0.88rem;
+          color: #cbd5e1;
           margin-bottom: 28px;
         }
-        .step {
-          background: #0f172a;
-          border: 1px solid #334155;
-          padding: 8px 14px;
-          border-radius: 8px;
-          font-size: 0.85rem;
-          color: #38bdf8;
-          font-weight: 600;
-        }
-        .grid {
+        .metrics-grid {
           display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-          gap: 16px;
-          margin-bottom: 24px;
+          grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+          gap: 14px;
+          margin-bottom: 28px;
         }
-        .metric {
+        .metric-card {
           background: #0f172a;
-          border: 1px solid #1e293b;
+          border: 1px solid var(--border);
           padding: 16px;
           border-radius: 12px;
         }
-        .metric-label { font-size: 0.78rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
-        .metric-value { font-size: 1.05rem; font-weight: 600; color: #e2e8f0; word-break: break-all; }
+        .metric-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; }
+        .metric-val { font-size: 1.05rem; font-weight: 700; color: #fff; word-break: break-all; }
+        .health-panel {
+          background: #0f172a;
+          border: 1px solid var(--border);
+          border-radius: 14px;
+          padding: 18px;
+          margin-bottom: 24px;
+        }
+        .health-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+        .test-btn {
+          background: linear-gradient(135deg, #0284c7, #38bdf8);
+          color: #090d16;
+          border: none;
+          padding: 9px 18px;
+          border-radius: 8px;
+          font-weight: 700;
+          font-size: 0.85rem;
+          cursor: pointer;
+          transition: opacity 0.2s;
+        }
+        .test-btn:hover { opacity: 0.9; }
+        pre#api-output {
+          margin-top: 14px;
+          background: #05080f;
+          padding: 12px;
+          border-radius: 8px;
+          font-family: Consolas, monospace;
+          font-size: 0.82rem;
+          color: #34d399;
+          overflow-x: auto;
+          display: none;
+        }
         .footer {
-          border-top: 1px solid #334155;
+          border-top: 1px solid var(--border);
           padding-top: 16px;
           display: flex;
           justify-content: space-between;
-          font-size: 0.82rem;
-          color: #64748b;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px;
+          font-size: 0.83rem;
+          color: var(--text-muted);
         }
-        a { color: #38bdf8; text-decoration: none; }
+        .footer strong { color: #e2e8f0; }
       </style>
     </head>
     <body>
-      <div class="card">
-        <div class="badge"><span class="dot"></span> Production Container Live</div>
-        <h1>Automated CI/CD Pipeline Deployment</h1>
+      <div class="container">
+        <div class="top-bar">
+          <div class="live-badge"><span class="pulse"></span> <span id="env-status">Production Namespace Active</span></div>
+          <div class="env-tabs">
+            <button class="env-btn" onclick="setEnv('Dev', '1 Replica', this)">DEV</button>
+            <button class="env-btn" onclick="setEnv('Staging', '2 Replicas', this)">STAGING</button>
+            <button class="env-btn active" onclick="setEnv('Production', '3 Replicas', this)">PROD</button>
+          </div>
+        </div>
+
+        <h1>CI/CD Deployment Control Center</h1>
         <p class="subtitle">
-          Successfully built, containerized, pushed to Docker Hub, and deployed automatically via Jenkins on AWS EC2.
+          Automated build, unit testing, Trivy vulnerability scanning, Docker Hub registry push, and Kubernetes rollout powered by Jenkins.
         </p>
 
-        <div class="pipeline">
-          <div class="step">1. GitHub Push</div>
-          <div class="step">2. Jenkins Build</div>
-          <div class="step">3. Docker Image</div>
-          <div class="step">4. Docker Hub</div>
-          <div class="step">5. AWS EC2 Live</div>
+        <div class="section-title">Interactive Pipeline Stages (Click any stage to inspect)</div>
+        <div class="pipeline-steps">
+          <div class="stage-card selected" onclick="showStage(0, this)">
+            <div class="stage-num">STAGE 01</div>
+            <div class="stage-name">Git Checkout</div>
+          </div>
+          <div class="stage-card" onclick="showStage(1, this)">
+            <div class="stage-num">STAGE 02</div>
+            <div class="stage-name">Jest Tests</div>
+          </div>
+          <div class="stage-card" onclick="showStage(2, this)">
+            <div class="stage-num">STAGE 03</div>
+            <div class="stage-name">Docker Build</div>
+          </div>
+          <div class="stage-card" onclick="showStage(3, this)">
+            <div class="stage-num">STAGE 04</div>
+            <div class="stage-name">Trivy Scan</div>
+          </div>
+          <div class="stage-card" onclick="showStage(4, this)">
+            <div class="stage-num">STAGE 05</div>
+            <div class="stage-name">Registry Push</div>
+          </div>
+          <div class="stage-card" onclick="showStage(5, this)">
+            <div class="stage-num">STAGE 06</div>
+            <div class="stage-name">K8s Rollout</div>
+          </div>
+        </div>
+        <div class="stage-detail-box" id="stage-info">
+          <strong>Stage 01 — Git Checkout:</strong> Pulls latest commit from <code>pallavi-adbale/devops-cicd-project</code> (main branch) via Jenkins SCM.
         </div>
 
-        <div class="grid">
-          <div class="metric">
-            <div class="metric-label">Container ID</div>
-            <div class="metric-value">${containerId}</div>
+        <div class="section-title">Live Container Telemetry</div>
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Pod / Container ID</div>
+            <div class="metric-val">${containerId}</div>
           </div>
-          <div class="metric">
-            <div class="metric-label">Node Runtime</div>
-            <div class="metric-value">${nodeVersion}</div>
+          <div class="metric-card">
+            <div class="metric-label">Target Cluster Tier</div>
+            <div class="metric-val" id="tier-display">Production (3 Replicas)</div>
           </div>
-          <div class="metric">
-            <div class="metric-label">Container Uptime</div>
-            <div class="metric-value">${uptimeSeconds} seconds</div>
+          <div class="metric-card">
+            <div class="metric-label">Node.js Runtime</div>
+            <div class="metric-val">${nodeVersion}</div>
           </div>
-          <div class="metric">
-            <div class="metric-label">Server Time (IST)</div>
-            <div class="metric-value">${currentTime}</div>
+          <div class="metric-card">
+            <div class="metric-label">Live Pod Uptime</div>
+            <div class="metric-val" id="uptime-counter">${initialUptime}s</div>
           </div>
         </div>
 
-        <div class="footer">
-          <span>Deployed by Pallavi Adbale</span>
-          <span><a href="/health" target="_blank">Check /health API &rarr;</a></span>
-        </div>
-      </div>
-    </body>
-    </html>
-  `);
-});
-
-app.get('/health', (req, res) => {
-  res.status(200).json({
-    status: 'Healthy',
-    containerId: os.hostname(),
-    uptime: process.uptime()
-  });
-});
-
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+        <div class="health-panel">
+          <div class="health-header">
+            <div>
