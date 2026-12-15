@@ -13,11 +13,11 @@ pipeline {
             }
         }
 
-        stage('2. Run Unit Tests') {
+       stage('2. Run Unit Tests') {
             steps {
                 dir('app') {
                     sh 'npm install'
-                    sh 'npm test'
+                    sh 'node ./node_modules/jest/bin/jest.js --forceExit'
                 }
             }
         }
