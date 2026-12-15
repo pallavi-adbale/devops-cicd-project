@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevOps CI/CD Control Center</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body { background: radial-gradient(circle at top right, #1e1b4b, #090d16 60%); color: #f3f4f6; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .card { background: rgba(17, 24, 39, 0.92); border: 1px solid #1f2937; border-radius: 20px; padding: 34px; max-width: 780px; width: 100%; box-shadow: 0 25px 50px rgba(0,0,0,0.6); }
+    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+    .badge { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(52,211,153,0.3); padding: 6px 14px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+    .tabs { display: flex; background: #0f172a; padding: 4px; border-radius: 10px; border: 1px solid #1f2937; }
+    .tab { background: transparent; border: none; color: #9ca3af; padding: 6px 14px; border-radius: 7px; font-weight: 600; cursor: pointer; }
+    .tab.active { background: #38bdf8; color: #090d16; }
+    h1 { font-size: 1.8rem; margin-bottom: 8px; }
+    p.sub { color: #9ca3af; margin-bottom: 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .box { background: #0f172a; border: 1px solid #1f2937; padding: 14px; border-radius: 12px; }
+    .lbl { font-size: 0.72rem; color: #9ca3af; text-transform: uppercase; margin-bottom: 5px; }
+    .val { font-size: 1rem; font-weight: 700; word-break: break-all; }
+    .btn { background: #38bdf8; color: #090d16; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    pre { margin-top: 12px; background: #05080f; padding: 12px; border-radius: 8px; color: #34d399; font-size: 0.82rem; display: none; overflow-x: auto; }
+    .foot { border-top: 1px solid #1f2937; padding-top: 14px; margin-top: 20px; display: flex; justify-content: space-between; font-size: 0.82rem; color: #9ca3af; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="top">
+      <div class="badge" id="status-badge">Production Namespace Active</div>
+      <div class="tabs">
+        <button class="tab" onclick="setEnv('Dev (1 Replica)', this)">DEV</button>
+        <button class="tab" onclick="setEnv('Staging (2 Replicas)', this)">STAGING</button>
+        <button class="tab active" onclick="setEnv('Production (3 Replicas)', this)">PROD</button>
+      </div>
+    </div>
+    <h1>CI/CD Deployment Control Center</h1>
+    <p class="sub">Automated Jest tests, Docker build, Trivy security scan, and Kubernetes rollout powered by Jenkins.</p>
+    <div class="grid">
+      <div class="box"><div class="lbl">Pod / Container ID</div><div class="val" id="pod-id">Loading...</div></div>
+      <div class="box"><div class="lbl">Cluster Tier</div><div class="val" id="tier">Production (3 Replicas)</div></div>
+      <div class="box"><div class="lbl">Node Runtime</div><div class="val" id="node-ver">Loading...</div></div>
+      <div class="box"><div class="lbl">Pod Uptime</div><div class="val" id="uptime">0s</div></div>
+    </div>
+    <button class="btn" onclick="checkHealth()">Run Live /health Check</button>
+    <pre id="out"></pre>
+    <div class="foot"><span>Deployed by <strong>Pallavi Adbale</strong></span><span id="clock"></span></div>
+  </div>
+  <script>
+    function setEnv(label, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tier').innerText = label;
+      document.getElementById('status-badge').innerText = label.split(' ')[0] + ' Namespace Active';
+    }
+    async function checkHealth() {
+      const out = document.getElementById('out');
+      out.style.display = 'block';
+      const res = await fetch('/health');
+      const data = await res.json();
+      document.getElementById('pod-id').innerText = data.containerId;
+      document.getElementById('node-ver').innerText = data.nodeVersion;
+      document.getElementById('uptime').innerText = data.uptimeSeconds + 's';
+      out.innerText = JSON.stringify(data, null, 2);
+    }
+    checkHealth();
+    setInterval(() => { document.getElementById('clock').innerText = new Date().toLocaleTimeString('en-IN') + ' IST'; }, 1000);
+  </script>
+</body>
+</html>
