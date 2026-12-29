@@ -36,7 +36,7 @@ Instead of manually SSHing into servers to pull code and restart services, this 
 
 ## Architecture Diagram
 
-![CI/CD Pipeline Architecture](CI-CD Architecture.jpg)
+![CI/CD Pipeline Architecture](CI-CD-Arechitecture.png)
 
 ```text
 +-----------------------+       +------------------------+       +-------------------------+
@@ -71,7 +71,7 @@ Instead of manually SSHing into servers to pull code and restart services, this 
 | Containerization | Docker (`node:20-alpine` lightweight base image) |
 | Container Registry | Docker Hub (`pallaviadbale/devops-demo-app`) |
 | CI/CD Orchestration | Jenkins (Declarative Pipeline via `Jenkinsfile`) |
-| Cloud & Compute | AWS EC2 (`Amazon Linux 2023`, `t3.medium`) |
+| Cloud & Compute | AWS EC2 (`Amazon Linux 2023`, `t3.micro`) |
 | Version Control | Git & GitHub |
 | Region | us-east-2 (Ohio) |
 
@@ -87,7 +87,7 @@ Created a modular Node.js Express application inside `app/` with two routes:
 Packaged the application using a lightweight `node:20-alpine` `Dockerfile` installing production-only dependencies (`npm install --only=production`) and exposing port `3000`.
 
 ### 2. AWS EC2 Infrastructure Provisioning
-Launched an **Amazon Linux 2023** EC2 instance (`t3.medium`) in `us-east-2` with a custom Security Group allowing controlled inbound access:
+Launched an **Amazon Linux 2023** EC2 instance (`t3.micro`) in `us-east-2` with a custom Security Group allowing controlled inbound access:
 - Port `22` (SSH via PuTTY `.ppk` key pair)
 - Port `8080` (Jenkins Web UI)
 - Port `3000` (Live Containerized Web Application)
@@ -104,7 +104,7 @@ Connected to the EC2 instance via PuTTY and configured the build environment:
 - Generated a scoped **Read & Write Personal Access Token** with an expiration date on Docker Hub (`pallaviadbale`) instead of using a raw account password
 - Configured a `Username with password` credential in Jenkins (`Manage Jenkins -> Credentials -> Global`) with ID **`dockerhub-creds`**
 
-![Jenkins Credentials Configured](screenshots/jenkins-credintials.jpeg)
+![Jenkins Credentials Configured](screenshots/Jenkins-credintials.jpeg)
 
 ### 5. Declarative Pipeline (`Jenkinsfile`)
 Created a 4-stage declarative `Jenkinsfile` stored in version control:
